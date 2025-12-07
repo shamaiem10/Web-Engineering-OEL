@@ -1,57 +1,77 @@
 // src/components/TaskItem.js
-import React, { useEffect, useState } from "react";
+import React, { useState, useEffect } from "react";
+import { BsCircle, BsCheckCircleFill, BsTrash3 } from "react-icons/bs";
+import { CATEGORIES } from "./Categories";
 
 const TaskItem = ({ task, toggleTask, deleteTask }) => {
   const [timeLeft, setTimeLeft] = useState("");
+  const [isOverdue, setIsOverdue] = useState(false);
 
   useEffect(() => {
     if (!task.deadline) return;
+
     const interval = setInterval(() => {
       const now = new Date().getTime();
       const diff = task.deadline - now;
+
       if (diff <= 0) {
-        setTimeLeft("Deadline passed");
+        setTimeLeft("Overdue");
+        setIsOverdue(true);
         clearInterval(interval);
       } else {
+        setIsOverdue(false);
         const hours = Math.floor(diff / (1000 * 60 * 60));
         const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
-        const seconds = Math.floor((diff % (1000 * 60)) / 1000);
-        setTimeLeft(`${hours}h ${minutes}m ${seconds}s`);
+        
+        if (hours < 24) {
+          setTimeLeft(`${hours}h ${minutes}m left`);
+        } else {
+          const days = Math.floor(hours / 24);
+          setTimeLeft(`${days}d ${hours % 24}h left`);
+        }
       }
     }, 1000);
 
     return () => clearInterval(interval);
   }, [task.deadline]);
 
+  const category = CATEGORIES.find(cat => cat.id === task.category) || CATEGORIES[1];
+
   return (
-    <div
-      className={`task-item ${task.completed ? "completed" : ""}`}
-    >
-      <span
-        onClick={() => toggleTask(task.id)}
-        style={{ flex: 1, cursor: "pointer" }}
-      >
-        {task.text}
-        {task.deadline && (
-          <small style={{ marginLeft: "10px", fontSize: "0.85rem", color: "#00d4ff" }}>
-            ⏱ {timeLeft}
-          </small>
-        )}
-      </span>
-
-      {/* Status Icon */}
-      <i className={`bi ${task.completed ? "bi-check-circle-fill" : "bi-circle"}`} style={{ marginRight: "10px" }} />
-
-      {/* Delete Button */}
+    <div className={`task-item ${task.completed ? "completed" : ""} ${isOverdue && !task.completed ? "overdue-item" : ""}`}>
       <button
-        className="delete-btn"
-        onClick={(e) => {
-          e.stopPropagation(); // prevent toggleTask when deleting
-          deleteTask(task.id);
-        }}
-        title="Delete Task"
+        onClick={() => toggleTask(task.id)}
+        className="task-check-btn"
       >
-        🗑️
+        {task.completed ? (
+          <BsCheckCircleFill className="check-icon completed" />
+        ) : (
+          <BsCircle className="check-icon" />
+        )}
+      </button>
+
+      <div className="task-content">
+        <div className="task-header">
+          <p className="task-text">{task.text}</p>
+          <span 
+            className="task-category-badge"
+            style={{ backgroundColor: category.color }}
+          >
+            {category.emoji} {category.name}
+          </span>
+        </div>
+        {task.deadline && (
+          <p className={`task-deadline ${isOverdue ? "overdue" : ""}`}>
+            ⏱ {timeLeft}
+          </p>
+        )}
+      </div>
+
+      <button
+        onClick={() => deleteTask(task.id)}
+        className="task-delete-btn"
+      >
+        <BsTrash3 />
       </button>
     </div>
   );
